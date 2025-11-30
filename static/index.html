@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Veo 3.1 视频生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+        
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .sidebar-header h2 {
+            font-size: 1.1rem;
+            color: #a0aec0;
+        }
+        
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        
+        .history-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+        
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(0, 212, 255, 0.3);
+        }
+        
+        .history-item.active {
+            background: rgba(0, 212, 255, 0.15);
+            border-color: #00d4ff;
+        }
+        
+        .history-item .prompt-text {
+            font-size: 14px;
+            color: #e2e8f0;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+        
+        .history-item .meta {
+            font-size: 12px;
+            color: #64748b;
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #a0aec0;
+        }
+        
+        textarea, input, select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+        
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+        
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            color: #fff;
+        }
+        
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+        }
+        
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        
+        .status.show {
+            display: block;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #00d4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .video-container {
+            display: none;
+            text-align: center;
+        }
+        
+        .video-container.show {
+            display: block;
+        }
+        
+        video {
+            max-width: 100%;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+        
+        .error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+            padding: 15px;
+            border-radius: 8px;
+            color: #fca5a5;
+            display: none;
+        }
+        
+        .error.show {
+            display: block;
+        }
+        
+        .download-btn {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 12px 24px;
+            background: #10b981;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        
+        .download-btn:hover {
+            background: #059669;
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>📜 生成历史</h2>
+            </div>
+            <div class="history-list" id="historyList">
+                <p style="color: #666; text-align: center; padding: 20px;">暂无历史记录</p>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="container">
+                <h1>🎬 Veo 3.1 视频生成器</h1>
+                
+                <div class="card">
+                    <form id="generateForm">
+                        <div class="form-group">
+                            <label for="prompt">提示词 (Prompt) *</label>
+                            <textarea id="prompt" placeholder="描述你想生成的视频内容" required></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="negative_prompt">负面提示词 (可选)</label>
+                            <input type="text" id="negative_prompt" placeholder="不想出现的内容">
+                        </div>
+                        
+                        <div class="row">
+                            <div class="form-group">
+                                <label for="aspect_ratio">画面比例</label>
+                                <select id="aspect_ratio">
+                                    <option value="16:9">16:9 (横屏)</option>
+                                    <option value="9:16">9:16 (竖屏)</option>
+                                    <option value="1:1">1:1 (方形)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="resolution">分辨率</label>
+                                <select id="resolution">
+                                    <option value="720p">720p</option>
+                                    <option value="1080p">1080p</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn-primary" id="submitBtn">🚀 生成视频</button>
+                    </form>
+                </div>
+                
+                <div class="card status" id="statusCard">
+                    <div class="spinner"></div>
+                    <p id="statusText">正在生成视频，请稍候...</p>
+                    <p style="color: #a0aec0; margin-top: 10px; font-size: 14px;">视频生成通常需要 1-3 分钟</p>
+                </div>
+                
+                <div class="card error" id="errorCard">
+                    <p id="errorText"></p>
+                </div>
+                
+                <div class="card video-container" id="videoCard">
+                    <h3 style="margin-bottom: 10px;">✨ 视频生成完成！</h3>
+                    <video id="resultVideo" controls></video>
+                    <br>
+                    <a href="#" class="download-btn" id="downloadBtn" download="veo_video.mp4">📥 下载视频</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('generateForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const statusCard = document.getElementById('statusCard');
+        const statusText = document.getElementById('statusText');
+        const errorCard = document.getElementById('errorCard');
+        const errorText = document.getElementById('errorText');
+        const videoCard = document.getElementById('videoCard');
+        const resultVideo = document.getElementById('resultVideo');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const historyList = document.getElementById('historyList');
+        
+        let pollInterval = null;
+        
+        // 加载历史记录
+        async function loadHistory() {
+            try {
+                const response = await fetch('/api/history');
+                const history = await response.json();
+                renderHistory(history);
+            } catch (err) {
+                console.error('加载历史失败:', err);
+            }
+        }
+        
+        // 渲染历史列表
+        function renderHistory(history) {
+            if (history.length === 0) {
+                historyList.innerHTML = '<p style="color: #666; text-align: center; padding: 20px;">暂无历史记录</p>';
+                return;
+            }
+            
+            historyList.innerHTML = history.map(item => `
+                <div class="history-item" data-id="${item.task_id}">
+                    <div class="prompt-text">${escapeHtml(item.prompt)}</div>
+                    <div class="meta">${formatDate(item.created_at)} · ${item.aspect_ratio} · ${item.resolution}</div>
+                </div>
+            `).join('');
+            
+            // 绑定点击事件
+            historyList.querySelectorAll('.history-item').forEach(el => {
+                el.addEventListener('click', () => loadHistoryItem(el.dataset.id));
+            });
+        }
+        
+        // 加载历史记录详情
+        async function loadHistoryItem(taskId) {
+            try {
+                const response = await fetch(`/api/history/${taskId}`);
+                const item = await response.json();
+                
+                // 填充表单
+                document.getElementById('prompt').value = item.prompt;
+                document.getElementById('negative_prompt').value = item.negative_prompt || '';
+                document.getElementById('aspect_ratio').value = item.aspect_ratio;
+                document.getElementById('resolution').value = item.resolution;
+                
+                // 显示视频
+                statusCard.classList.remove('show');
+                errorCard.classList.remove('show');
+                videoCard.classList.add('show');
+                resultVideo.src = `/api/video/${taskId}`;
+                downloadBtn.href = `/api/video/${taskId}`;
+                
+                // 高亮选中项
+                historyList.querySelectorAll('.history-item').forEach(el => {
+                    el.classList.toggle('active', el.dataset.id === taskId);
+                });
+            } catch (err) {
+                console.error('加载历史详情失败:', err);
+            }
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function formatDate(isoString) {
+            const date = new Date(isoString);
+            return date.toLocaleString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+        
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            statusCard.classList.remove('show');
+            errorCard.classList.remove('show');
+            videoCard.classList.remove('show');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ 提交中...';
+            
+            const data = {
+                prompt: document.getElementById('prompt').value,
+                negative_prompt: document.getElementById('negative_prompt').value,
+                aspect_ratio: document.getElementById('aspect_ratio').value,
+                resolution: document.getElementById('resolution').value
+            };
+            
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.error) {
+                    showError(result.error);
+                    return;
+                }
+                
+                statusCard.classList.add('show');
+                submitBtn.textContent = '🔄 生成中...';
+                pollStatus(result.task_id);
+                
+            } catch (err) {
+                showError('请求失败: ' + err.message);
+            }
+        });
+        
+        function pollStatus(taskId) {
+            pollInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/api/status/${taskId}`);
+                    const result = await response.json();
+                    
+                    if (result.status === 'completed') {
+                        clearInterval(pollInterval);
+                        statusCard.classList.remove('show');
+                        videoCard.classList.add('show');
+                        resultVideo.src = result.video_url;
+                        downloadBtn.href = result.video_url;
+                        resetButton();
+                        loadHistory(); // 刷新历史列表
+                    } else if (result.status === 'error') {
+                        clearInterval(pollInterval);
+                        showError(result.error);
+                    }
+                } catch (err) {
+                    clearInterval(pollInterval);
+                    showError('状态检查失败: ' + err.message);
+                }
+            }, 5000);
+        }
+        
+        function showError(message) {
+            statusCard.classList.remove('show');
+            errorCard.classList.add('show');
+            errorText.textContent = message;
+            resetButton();
+        }
+        
+        function resetButton() {
+            submitBtn.disabled = false;
+            submitBtn.textContent = '🚀 生成视频';
+        }
+        
+        // 页面加载时获取历史
+        loadHistory();
+    </script>
+</body>
+</html>
